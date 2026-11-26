@@ -55,6 +55,11 @@ def call_agent(role, prompt, allowed_tools):
     cmd = [
         "claude", "-p", prompt,
         "--output-format", "json",
+        "--model", "sonnet",
+        "--restricted",
+        "--safe-mode",
+        "--strict-mcp-config",
+        "--disable-slash-commands",
         "--tools", ",".join(allowed_tools),
         "--allowedTools=" + ",".join(allowed_tools),
         "--permission-mode", "acceptEdits",
@@ -91,6 +96,24 @@ def write_manifest(run_dir, data):
     )
 
 
+def token_stats(raw):
+    """從 claude JSON 輸出取 model 與總輸入 token（input + cache 建立 + cache 讀取）。"""
+    usage = raw.get("usage") or {}
+    input_tokens = sum(
+        usage.get(k) or 0
+        for k in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")
+    ) if usage else None
+    model_usage = raw.get("modelUsage") or {}
+    input_tokens_model_usage = sum(
+        (m.get("inputTokens") or 0)
+        + (m.get("cacheCreationInputTokens") or 0)
+        + (m.get("cacheReadInputTokens") or 0)
+        for m in model_usage.values()
+    ) if model_usage else None
+    model = ",".join(sorted(model_usage)) or None
+    return model, input_tokens, input_tokens_model_usage
+
+
 def commit_run(run_dir, result):
     """只 commit runs/<run_id>；用 pathspec 限定，工作區其他檔案不碰。"""
     git("add", "--", str(run_dir))
@@ -125,20 +148,32 @@ def main(spec_path):
     changed = changed_paths()
     run_dir.mkdir(parents=True, exist_ok=True)
     (run_dir / "tester_raw.json").write_text(r["stdout"])
+    try:
+        raw = json.loads(r["stdout"])
+    except ValueError:
+        raw = {}
+    model, input_tokens, input_tokens_model_usage = token_stats(raw)
 
     problems = []
     outside = [p for p in changed if not p.startswith("tests/")]
     if outside:
         problems.append("改到 tests/ 以外的檔案：" + ", ".join(outside))
-    if r["returncode"] != 0:
-        problems.append(f"claude 結束碼 {r['returncode']}：{r['stderr'][-500:]}")
+    if r["returncode"] != 0 or raw.get("is_error"):
+        detail = raw.get("subtype") or ""
+        if raw.get("errors"):
+            detail += " " + "; ".join(map(str, raw["errors"]))
+        detail = detail.strip() or r["stderr"][-500:] or r["stdout"][-500:]
+        problems.append(f"claude 結束碼 {r['returncode']}：{detail}")
     if TESTS_FILE not in changed:
         problems.append(f"沒有產生 {TESTS_FILE}")
 
     manifest["steps"].append({
         "role": "tester",
+        "model": model,
         "duration_s": r["duration_s"],
-        "cost_usd": None,  # 欄位名稱未確認，原始輸出見 tester_raw.json
+        "cost_usd": raw.get("total_cost_usd"),
+        "input_tokens": input_tokens,
+        "input_tokens_model_usage": input_tokens_model_usage,
         "changed_files": changed,
         "ok": not problems,
         "reason": "；".join(problems) or None,
