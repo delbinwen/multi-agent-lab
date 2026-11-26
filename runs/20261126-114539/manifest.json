@@ -1,0 +1,17 @@
+{
+  "run_id": "20261126-114539",
+  "commit_before": "32b3105b5700e4bb06d5bec09c2fb6463dd99745",
+  "spec_sha256": "632302553f043931dd0631522bd04fdb57f53e7cc7cf771378d046466c900075",
+  "steps": [
+    {
+      "role": "tester",
+      "duration_s": 10.6,
+      "cost_usd": null,
+      "changed_files": [],
+      "ok": false,
+      "reason": "claude 結束碼 1：；沒有產生 tests/test_wilson.py"
+    }
+  ],
+  "tests_sha256": null,
+  "result": "failed"
+}
