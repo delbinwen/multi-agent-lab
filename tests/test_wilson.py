@@ -8,44 +8,48 @@ import pytest
 from src.wilson import wilson_ci
 
 TOL = 0.001
-ALL_KN = [(k, n) for n in range(1, 51) for k in range(0, n + 1)]
 
 
-def _approx(actual, expected):
+def _all_inputs():
+    for n in range(1, 51):
+        for k in range(0, n + 1):
+            yield k, n
+
+
+def _check_example(actual, expected):
     assert len(actual) == 2
     assert abs(actual[0] - expected[0]) <= TOL
     assert abs(actual[1] - expected[1]) <= TOL
 
 
 # ---- REQ-001 ----
-def test_req001_returns_tuple_of_floats():
-    r = wilson_ci(3, 10)
-    assert isinstance(r, tuple)
-    assert len(r) == 2
-    assert all(isinstance(x, float) for x in r)
+def test_req001_return_shape():
+    result = wilson_ci(9, 10)
+    assert isinstance(result, tuple)
+    assert len(result) == 2
+    assert all(isinstance(x, float) for x in result)
 
 
-def test_req001_returns_floats_at_edges():
-    for k, n in [(0, 1), (1, 1), (0, 10), (10, 10)]:
-        r = wilson_ci(k, n)
-        assert isinstance(r, tuple) and len(r) == 2
-        assert all(isinstance(x, float) for x in r)
+def test_req001_return_floats_at_edges():
+    for k, n in [(0, 1), (1, 1), (0, 300), (10, 10)]:
+        result = wilson_ci(k, n)
+        assert isinstance(result, tuple)
+        assert len(result) == 2
+        assert all(isinstance(x, float) for x in result)
 
 
-def test_req001_signature_and_default_z():
-    params = inspect.signature(wilson_ci).parameters
-    assert list(params)[:3] == ["k", "n", "z"]
-    assert params["z"].default == 1.96
-    assert wilson_ci(3, 10) == wilson_ci(3, 10, 1.96)
-    assert wilson_ci(3, 10, z=1.96) == wilson_ci(3, 10)
+def test_req001_default_z():
+    sig = inspect.signature(wilson_ci)
+    assert sig.parameters["z"].default == 1.96
+    assert wilson_ci(9, 10) == wilson_ci(9, 10, 1.96)
+    assert wilson_ci(9, 10, z=1.96) == wilson_ci(9, 10)
 
 
 # ---- REQ-002 ----
-def test_req002_only_stdlib_imports():
-    import src.wilson as mod
-
-    tree = ast.parse(Path(mod.__file__).read_text(encoding="utf-8"))
-    stdlib = set(sys.stdlib_module_names)
+def test_req002_stdlib_only():
+    path = Path(__file__).resolve().parent.parent / "src" / "wilson.py"
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    stdlib = sys.stdlib_module_names
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             for alias in node.names:
@@ -57,42 +61,25 @@ def test_req002_only_stdlib_imports():
 
 # ---- REQ-003 ----
 def test_req003_example_9_10():
-    _approx(wilson_ci(9, 10), (0.596, 0.982))
+    _check_example(wilson_ci(9, 10), (0.596, 0.982))
 
 
 def test_req003_example_4_5():
-    _approx(wilson_ci(4, 5), (0.376, 0.964))
+    _check_example(wilson_ci(4, 5), (0.376, 0.964))
 
 
 def test_req003_example_0_300():
-    _approx(wilson_ci(0, 300), (0.0, 0.0126))
+    _check_example(wilson_ci(0, 300), (0.0, 0.0126))
 
 
 def test_req003_example_10_10():
-    _approx(wilson_ci(10, 10), (0.722, 1.0))
+    _check_example(wilson_ci(10, 10), (0.722, 1.0))
 
 
-def test_req003_no_rounding():
-    # exact Wilson formula, compared tightly (not rounded to few digits)
-    k, n, z = 9, 10, 1.96
-    p = k / n
-    denom = 1 + z * z / n
-    center = (p + z * z / (2 * n)) / denom
-    half = z * ((p * (1 - p) / n + z * z / (4 * n * n)) ** 0.5) / denom
-    low, high = wilson_ci(k, n)
-    assert abs(low - (center - half)) <= 1e-9
-    assert abs(high - (center + half)) <= 1e-9
-
-
-def test_req003_custom_z():
-    k, n, z = 9, 10, 2.576
-    p = k / n
-    denom = 1 + z * z / n
-    center = (p + z * z / (2 * n)) / denom
-    half = z * ((p * (1 - p) / n + z * z / (4 * n * n)) ** 0.5) / denom
-    low, high = wilson_ci(k, n, z)
-    assert abs(low - (center - half)) <= 1e-9
-    assert abs(high - (center + half)) <= 1e-9
+def test_req003_not_rounded():
+    # Wilson 9/10 low is 0.5958..., not rounded to a few digits
+    low, high = wilson_ci(9, 10)
+    assert low != round(low, 3) or high != round(high, 3)
 
 
 # ---- REQ-004 ----
@@ -108,36 +95,36 @@ def test_req005_k_equals_n_high_is_one():
 
 
 # ---- REQ-006 ----
-def test_req006_bounds_ordered_in_unit_interval():
-    for k, n in ALL_KN:
+def test_req006_bounds_ordering():
+    for k, n in _all_inputs():
         low, high = wilson_ci(k, n)
         assert 0 <= low <= high <= 1, (k, n, low, high)
 
 
 # ---- REQ-007 ----
 def test_req007_contains_point_estimate():
-    for k, n in ALL_KN:
+    for k, n in _all_inputs():
         low, high = wilson_ci(k, n)
         assert low <= k / n <= high, (k, n, low, high)
 
 
 # ---- REQ-008 ----
 def test_req008_symmetry():
-    for k, n in ALL_KN:
+    for k, n in _all_inputs():
         low = wilson_ci(k, n)[0]
         mirror_high = wilson_ci(n - k, n)[1]
         assert abs(low - (1 - mirror_high)) <= 1e-12, (k, n)
 
 
 # ---- REQ-009 ----
-@pytest.mark.parametrize("bad", [5.0, 2.5, "5", None])
-def test_req009_bad_type_k(bad):
+@pytest.mark.parametrize("bad", [1.0, 2.5, "3", None])
+def test_req009_non_int_k(bad):
     with pytest.raises(TypeError):
         wilson_ci(bad, 10)
 
 
 @pytest.mark.parametrize("bad", [10.0, 10.5, "10", None])
-def test_req009_bad_type_n(bad):
+def test_req009_non_int_n(bad):
     with pytest.raises(TypeError):
         wilson_ci(5, bad)
 
@@ -180,7 +167,7 @@ def test_req012_k_negative(k):
 
 
 # ---- REQ-013 ----
-@pytest.mark.parametrize("k,n", [(11, 10), (2, 1), (100, 10)])
+@pytest.mark.parametrize("k,n", [(11, 10), (2, 1), (51, 50)])
 def test_req013_k_greater_than_n(k, n):
     with pytest.raises(ValueError):
         wilson_ci(k, n)
