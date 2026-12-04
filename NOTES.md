@@ -32,7 +32,7 @@
 | 刪掉 REQ-014 的測試 | 擋下：REQ-014 沒有測試 |
 | REQ-014 的測試改名掛到 REQ-006 | 擋下：REQ-014 沒有測試 |
 
-（這張表是在暫存 clone 上跑的，還沒進 repo；待辦：寫成 gate_tests/，不放 tests/）
+（已寫成 gate_tests/test_req_gate.py，不放 tests/：`.venv/bin/python -m pytest gate_tests`。輸入固定在 commit be649b8、5d39448、f8d5876；把閘門的覆蓋檢查關掉時，3 個擋下情境會變紅）
 
 ### 已知限制
 - **閘門只數名稱，不檢查測試有沒有在驗那一條**：`def test_req001_x(): pass` 也會過
