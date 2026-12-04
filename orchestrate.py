@@ -409,7 +409,7 @@ def main(spec_path, fault=None):
         return 1
 
     # 1c. 清空上次 run 的產出（工作區已確認乾淨，所以只會動到已 commit 的檔案）
-    tracked = git_z("ls-files", "--", *RUN_OUTPUTS)
+    tracked = [p for p in git("ls-files", "-z", "--", *RUN_OUTPUTS).split("\0") if p]
     if tracked:
         git("rm", "-q", "--", *tracked)
         git("commit", "-q", "-m", f"chore: 清空上次 run 的產出（run {run_id} 開始前）", "--", *tracked)
