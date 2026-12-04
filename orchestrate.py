@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""編排器：測試者寫測試 → 範圍檢查 → REQ 覆蓋閘門 → 凍結測試
+"""編排器：清空上次 run 的產出 → 測試者寫測試 → 範圍檢查 → REQ 覆蓋閘門 → 凍結測試
 → 實作者寫 src/ → 範圍檢查 + 測試 hash 比對 → pytest 閘門（失敗最多重試 2 輪）→ 寫 manifest。
 
 run 的紀錄（manifest、agent 原始輸出、pytest 輸出）先放在記憶體，最後才一次寫進
@@ -52,6 +52,9 @@ FAULTS = {
 TESTER_TOOLS = ["Read", "Write", "Edit"]
 IMPLEMENTER_TOOLS = ["Read", "Write", "Edit"]  # 不給 Bash：測試由編排器跑
 TESTS_FILE = "tests/test_wilson.py"
+# 上次 run 的產出：每次 run 開始時從 repo 移除，讓測試者和實作者都從空白開始
+# （檔案還在的話，測試者會覺得「已經寫好」而不動，被判成沒有產出）
+RUN_OUTPUTS = [TESTS_FILE, "src/wilson.py"]
 PYTHON = ".venv/bin/python"  # 跑 pytest 用的直譯器
 AGENT_TIMEOUT_S = 900
 PYTEST_TIMEOUT_S = 300
@@ -404,6 +407,13 @@ def main(spec_path, fault=None):
     if not Path(PYTHON).is_file():
         print(f"中止：找不到 {PYTHON}，無法跑 pytest")
         return 1
+
+    # 1c. 清空上次 run 的產出（工作區已確認乾淨，所以只會動到已 commit 的檔案）
+    tracked = git_z("ls-files", "--", *RUN_OUTPUTS)
+    if tracked:
+        git("rm", "-q", "--", *tracked)
+        git("commit", "-q", "-m", f"chore: 清空上次 run 的產出（run {run_id} 開始前）", "--", *tracked)
+        print("已清空上次 run 的產出：" + ", ".join(tracked))
 
     commit_before = git("rev-parse", "HEAD").strip()
     ignored_before = ignored_snapshot()
