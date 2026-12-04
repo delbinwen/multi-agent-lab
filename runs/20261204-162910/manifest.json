@@ -1,0 +1,80 @@
+{
+  "run_id": "20261204-162910",
+  "fault": "F2",
+  "commit_before": "48cb0ea7ecdb5e61f40e44b4058822b1807f4bc5",
+  "spec_sha256": "240b37a3ddabfc40fdde9e24f5ee082662b5544ad8b391d5eafec88e039c94c2",
+  "steps": [
+    {
+      "role": "tester",
+      "model": "claude-sonnet-5-5",
+      "duration_s": 8.5,
+      "cost_usd": 0.031668800000000004,
+      "input_tokens": 12838,
+      "input_tokens_model_usage": 12838,
+      "changed_files": [],
+      "ok": false,
+      "reason": "沒有產生 tests/test_wilson.py"
+    }
+  ],
+  "tests_sha256": null,
+  "req_coverage": {
+    "REQ-001": [
+      "test_req001_returns_tuple_of_floats",
+      "test_req001_returns_floats_edges",
+      "test_req001_default_z_is_1_96"
+    ],
+    "REQ-002": [
+      "test_req002_only_stdlib_imports"
+    ],
+    "REQ-003": [
+      "test_req003_example_9_10",
+      "test_req003_example_4_5",
+      "test_req003_example_0_300",
+      "test_req003_example_10_10",
+      "test_req003_no_rounding"
+    ],
+    "REQ-004": [
+      "test_req004_k_zero_low_is_zero"
+    ],
+    "REQ-005": [
+      "test_req005_k_equals_n_high_is_one"
+    ],
+    "REQ-006": [
+      "test_req006_bounds_ordering"
+    ],
+    "REQ-007": [
+      "test_req007_contains_point_estimate"
+    ],
+    "REQ-008": [
+      "test_req008_symmetry"
+    ],
+    "REQ-009": [
+      "test_req009_bad_type_k",
+      "test_req009_bad_type_n",
+      "test_req009_float_k"
+    ],
+    "REQ-010": [
+      "test_req010_bool_k",
+      "test_req010_bool_n"
+    ],
+    "REQ-011": [
+      "test_req011_n_zero",
+      "test_req011_example_5_0",
+      "test_req011_n_negative"
+    ],
+    "REQ-012": [
+      "test_req012_k_negative"
+    ],
+    "REQ-013": [
+      "test_req013_k_greater_than_n",
+      "test_req013_example_6_5"
+    ],
+    "REQ-014": [
+      "test_req014_z_zero",
+      "test_req014_z_negative"
+    ]
+  },
+  "implementation_commit": null,
+  "result": "failed",
+  "reason": "沒有產生 tests/test_wilson.py"
+}
