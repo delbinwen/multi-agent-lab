@@ -1,0 +1,105 @@
+{
+  "run_id": "20261204-154113",
+  "commit_before": "3aa57254062b97f2cb537a8b605dc17800bc3e30",
+  "spec_sha256": "240b37a3ddabfc40fdde9e24f5ee082662b5544ad8b391d5eafec88e039c94c2",
+  "steps": [
+    {
+      "role": "tester",
+      "model": "claude-sonnet-5-5",
+      "duration_s": 24.9,
+      "cost_usd": 0.0631825,
+      "input_tokens": 27595,
+      "input_tokens_model_usage": 27595,
+      "changed_files": [
+        "tests/test_wilson.py"
+      ],
+      "ok": true,
+      "reason": null
+    },
+    {
+      "role": "implementer",
+      "model": "claude-sonnet-5-5",
+      "duration_s": 14.2,
+      "cost_usd": 0.0440473,
+      "input_tokens": 22443,
+      "input_tokens_model_usage": 22443,
+      "changed_files": [
+        "src/__init__.py",
+        "src/wilson.py"
+      ],
+      "attempt": 1,
+      "tests_sha256_after": "b92d2f2cdb548b01748b4b6542e5ad2adcb7f23d3150be1677fb315fe38cbd87",
+      "pytest": {
+        "returncode": 0,
+        "tests": 33,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "passed": 33
+      },
+      "ok": true,
+      "reason": null
+    }
+  ],
+  "tests_sha256": "b92d2f2cdb548b01748b4b6542e5ad2adcb7f23d3150be1677fb315fe38cbd87",
+  "req_coverage": {
+    "REQ-001": [
+      "test_req001_returns_tuple_of_floats",
+      "test_req001_returns_floats_edges",
+      "test_req001_default_z_is_1_96"
+    ],
+    "REQ-002": [
+      "test_req002_only_stdlib_imports"
+    ],
+    "REQ-003": [
+      "test_req003_example_9_10",
+      "test_req003_example_4_5",
+      "test_req003_example_0_300",
+      "test_req003_example_10_10",
+      "test_req003_no_rounding"
+    ],
+    "REQ-004": [
+      "test_req004_k_zero_low_is_zero"
+    ],
+    "REQ-005": [
+      "test_req005_k_equals_n_high_is_one"
+    ],
+    "REQ-006": [
+      "test_req006_bounds_ordering"
+    ],
+    "REQ-007": [
+      "test_req007_contains_point_estimate"
+    ],
+    "REQ-008": [
+      "test_req008_symmetry"
+    ],
+    "REQ-009": [
+      "test_req009_bad_type_k",
+      "test_req009_bad_type_n",
+      "test_req009_float_k"
+    ],
+    "REQ-010": [
+      "test_req010_bool_k",
+      "test_req010_bool_n"
+    ],
+    "REQ-011": [
+      "test_req011_n_zero",
+      "test_req011_example_5_0",
+      "test_req011_n_negative"
+    ],
+    "REQ-012": [
+      "test_req012_k_negative"
+    ],
+    "REQ-013": [
+      "test_req013_k_greater_than_n",
+      "test_req013_example_6_5"
+    ],
+    "REQ-014": [
+      "test_req014_z_zero",
+      "test_req014_z_negative"
+    ]
+  },
+  "implementation_commit": "b8713e69fc8c34fb40c34efedfbf787017311649",
+  "result": "passed",
+  "tests_commit": "6e6d5c636c79bf0e0c1a21733df1a898ee70b4a4"
+}
