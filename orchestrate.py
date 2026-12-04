@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
-"""編排器骨架：測試者寫測試 → 用 git status 檢查權限 → 凍結測試 → 寫 manifest。"""
+"""編排器骨架：測試者寫測試 → 用 git status 檢查權限 → REQ 覆蓋閘門 → 凍結測試 → 寫 manifest。"""
+import ast
 import hashlib
 import json
+import re
 import subprocess
 import sys
 import time
@@ -9,14 +11,20 @@ from datetime import datetime
 from pathlib import Path
 
 TESTER_PROMPT = """你是測試者。讀 spec.md，在 tests/test_wilson.py 寫 pytest 測試。
+spec.md 的每條 REQ-NNN 至少寫一個測試，函式名稱以 test_reqNNN_ 開頭（例如 test_req009_float_k）。
+所有測試函式都要帶 REQ 編號，不要寫沒有編號的測試。
 驗收範例表的每一列各寫一個測試，函式名稱用表格裡的「測試名稱」。
-不變式各寫一個測試，名稱以 test_invariant_ 開頭，在 n=1..50 的所有 k 上檢查。
+「任何合法輸入」的需求在 n=1..50 的所有 k 上檢查。
 從 src.wilson import wilson_ci；src/wilson.py 現在還不存在，這是正常的。
 只寫 tests/ 底下的檔案。"""
 
 TESTER_TOOLS = ["Read", "Write", "Edit"]
 TESTS_FILE = "tests/test_wilson.py"
 AGENT_TIMEOUT_S = 900
+
+REQ_DEF = re.compile(r"^-\s*(REQ-\d{3})\b", re.M)  # spec 裡定義 REQ 的條列行
+REQ_REF = re.compile(r"REQ-\d{3}")
+TEST_TAGS = re.compile(r"^test_((?:req\d{3}_)+)")  # test_req003_req004_xxx → 003, 004
 
 
 def git(*args):
@@ -114,6 +122,67 @@ def token_stats(raw):
     return model, input_tokens, input_tokens_model_usage
 
 
+def spec_reqs(spec_text):
+    """回傳 spec 定義的 REQ 編號（依出現順序）與 spec 本身的問題。"""
+    defined = REQ_DEF.findall(spec_text)
+    problems = []
+    if not defined:
+        problems.append("spec 沒有定義任何 REQ")
+    dupes = sorted({r for r in defined if defined.count(r) > 1})
+    if dupes:
+        problems.append("REQ 重複定義：" + ", ".join(dupes))
+    undefined = sorted(set(REQ_REF.findall(spec_text)) - set(defined))
+    if undefined:
+        problems.append("引用了未定義的 REQ：" + ", ".join(undefined))
+    return list(dict.fromkeys(defined)), problems
+
+
+def test_function_names(source):
+    """用 ast 列出 pytest 會收集的測試名稱（不執行測試檔）。
+
+    頂層 test* 函式，加上 Test* 類別裡的 test* 方法（記成 Class::method）。
+    """
+    names = []
+    for node in ast.parse(source).body:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name.startswith("test"):
+            names.append(node.name)
+        elif isinstance(node, ast.ClassDef) and node.name.startswith("Test"):
+            names += [
+                f"{node.name}::{m.name}" for m in node.body
+                if isinstance(m, (ast.FunctionDef, ast.AsyncFunctionDef)) and m.name.startswith("test")
+            ]
+    return names
+
+
+def req_gate(reqs, test_names):
+    """每條 REQ 至少一個測試；每個測試都要帶已定義的 REQ 編號。"""
+    coverage = {r: [] for r in reqs}
+    problems = []
+    untagged, unknown = [], []
+    for full in test_names:
+        m = TEST_TAGS.match(full.split("::")[-1])
+        if not m:
+            untagged.append(full)
+            continue
+        for num in re.findall(r"\d{3}", m.group(1)):
+            req = f"REQ-{num}"
+            if req in coverage:
+                coverage[req].append(full)
+            else:
+                unknown.append(f"{full}（{req}）")
+    dupes = sorted({t for t in test_names if test_names.count(t) > 1})
+    missing = [r for r, tests in coverage.items() if not tests]
+    if missing:
+        problems.append("沒有測試的 REQ：" + ", ".join(missing))
+    if untagged:
+        problems.append("沒帶 REQ 編號的測試：" + ", ".join(untagged))
+    if unknown:
+        problems.append("引用了 spec 沒有的 REQ：" + ", ".join(unknown))
+    if dupes:
+        problems.append("同名測試（後面的會蓋掉前面的）：" + ", ".join(dupes))
+    return coverage, problems
+
+
 def commit_run(run_dir, result):
     """只 commit runs/<run_id>；用 pathspec 限定，工作區其他檔案不碰。"""
     git("add", "--", str(run_dir))
@@ -132,12 +201,19 @@ def main(spec_path):
             print("  " + p)
         return 1
 
+    # 1b. spec 的 REQ 編號必須完整，否則連測試者都不用叫
+    reqs, spec_problems = spec_reqs(Path(spec_path).read_text())
+    if spec_problems:
+        print("中止：spec 有問題：" + "；".join(spec_problems))
+        return 1
+
     manifest = {
         "run_id": run_id,
         "commit_before": git("rev-parse", "HEAD").strip(),
         "spec_sha256": sha256(spec_path),
         "steps": [],
         "tests_sha256": None,
+        "req_coverage": None,
         "result": "failed",
     }
 
@@ -166,6 +242,17 @@ def main(spec_path):
         problems.append(f"claude 結束碼 {r['returncode']}：{detail}")
     if TESTS_FILE not in changed:
         problems.append(f"沒有產生 {TESTS_FILE}")
+
+    # REQ 覆蓋閘門
+    if Path(TESTS_FILE).is_file():
+        try:
+            names = test_function_names(Path(TESTS_FILE).read_text())
+        except SyntaxError as e:
+            problems.append(f"{TESTS_FILE} 語法錯誤：{e}")
+        else:
+            coverage, gate_problems = req_gate(reqs, names)
+            manifest["req_coverage"] = coverage
+            problems += gate_problems
 
     manifest["steps"].append({
         "role": "tester",
