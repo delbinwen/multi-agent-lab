@@ -64,6 +64,12 @@
 - 本機預算 proxy（送出前預扣 input + max_tokens，單次輸入上限 50K），重跑 231K 設定須在第一輪前以 $0 擋下
 - F1、連跑多次、held-out 驗收測試、review agent、部署與回滾
 
+## 第三段（2026-12-09）：Budget Proxy
+威脅模型：
+- 要防：單次呼叫（input token + max token）超過定義上限
+- 防不了：中文和程式碼的 token 估算誤差，以及繞過 proxy 的請求
+- 所以第一版先確保單一 sub agent 不超過上限，不考慮併發，因為目前的 orchestrator 一次只呼叫一個 sub agent
+
 ## 3 分鐘講法
 （用你自己的話寫，F2 跑完再寫。建議順序：）
 1. 這個 lab 要證明什麼：拿掉人工 code review，品質靠什麼擋
