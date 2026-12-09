@@ -41,7 +41,7 @@
 - **REQ-003 的 1e-9 容差是測試者自己加的**，spec 只寫 ±0.001。保留，因為它是唯一能驗「不做四捨五入」的測試；但它等於一條沒有人核准過的需求，要寫回 spec
 - .venv/、__pycache__/ 等被 ignore 的檔案與 .git 設定：agent 前後、pytest 前後都會比對，寫進去會判違規；但比對的是大小與 mtime，不是內容，pytest 執行時的程式碼可以寫完再用 os.utime 還原 mtime 而不被發現
 
-### 第三步 + F2（進行中）
+### 第三步 + F2
 （前三項已寫進 orchestrate.py，離線用假 agent 跑過 9 種情境；2026-12-04 真的 API run：20261204-153209 escalated、20261204-154113 passed，F2 見下）
 - [x] 實作者只能改 src/，改到其他地方就判失敗（擋 tests/conftest.py、pytest.ini）
   - 範圍 = `git diff --no-renames <凍結 commit>` + 未追蹤新檔；另外比對 .gitignore 忽略的檔案與 .git/config、hooks、info，HEAD 不能動
