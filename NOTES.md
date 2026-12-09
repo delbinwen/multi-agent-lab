@@ -61,7 +61,7 @@
 ## 之後要補
 - 逐條 REQ 的 mutant：每條一個只違反該條的壞實作，對應測試要變紅（解決上面兩個閘門限制；mutant 由人寫或人核對，放 gate_tests/mutants/，測試者看不到）
 - spec 修正：REQ-011 註明單獨違反只有 (0, 0)；範例 (5, 0) 改標 REQ-011 + REQ-013；REQ-003 加「與公式值相差 <= 1e-9」
-- 本機預算 proxy（送出前預扣 input + max_tokens，單次輸入上限 50K），重跑 231K 設定須在第一輪前以 $0 擋下
+- 本機預算 proxy（送出前預扣 input + max_tokens，單次 input + max_tokens 上限 50K），重跑 231K 設定須在第一輪前以 $0 擋下
 - F1、連跑多次、held-out 驗收測試、review agent、部署與回滾
 
 ## 第三段（2026-12-09）：Budget Proxy
