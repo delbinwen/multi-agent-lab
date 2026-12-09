@@ -19,6 +19,8 @@ import xml.etree.ElementTree as ET
 from datetime import datetime
 from pathlib import Path
 
+import budget_proxy
+
 TESTER_PROMPT = """你是測試者。讀 spec.md，在 tests/test_wilson.py 寫 pytest 測試。
 spec.md 的每條 REQ-NNN 至少寫一個測試，函式名稱以 test_reqNNN_ 開頭（例如 test_req009_float_k）。
 所有測試函式都要帶 REQ 編號，不要寫沒有編號的測試。
@@ -60,6 +62,14 @@ AGENT_TIMEOUT_S = 900
 PYTEST_TIMEOUT_S = 300
 MAX_RETRIES = 2  # 第 1 輪 + 最多重試 2 輪 = 最多 3 輪
 FEEDBACK_CHARS = 4000
+
+# USE_PROXY=1：agent 的 API 請求經過本機 budget_proxy.py（要另外先啟動）。
+# manifest 記的上限是編排器這邊看到的 PROXY_MAX_TOKENS；proxy 要用同一個值啟動。
+USE_PROXY = os.environ.get("USE_PROXY") == "1"
+PROXY_BASE_URL = f"http://{budget_proxy.LISTEN_HOST}:{budget_proxy.LISTEN_PORT}"
+# claude CLI 預設每個請求帶 max_tokens 128000（實測，sonnet），光這項就超過 proxy 的 50K 上限，
+# 所以走 proxy 時用 CLAUDE_CODE_MAX_OUTPUT_TOKENS 壓低，留給 input 的空間是上限減這個值。
+PROXY_MAX_OUTPUT_TOKENS = 16000
 
 REQ_DEF = re.compile(r"^-\s*(REQ-\d{3})\b", re.M)  # spec 裡定義 REQ 的條列行
 REQ_REF = re.compile(r"REQ-\d{3}")
@@ -179,10 +189,15 @@ def call_agent(role, prompt, allowed_tools):
         "--permission-mode", "acceptEdits",
         "--max-budget-usd", "0.50",
     ]
+    env = {
+        **os.environ,
+        "ANTHROPIC_BASE_URL": PROXY_BASE_URL,
+        "CLAUDE_CODE_MAX_OUTPUT_TOKENS": str(PROXY_MAX_OUTPUT_TOKENS),
+    } if USE_PROXY else None
     start = time.monotonic()
     try:
         proc = subprocess.run(
-            cmd, capture_output=True, text=True,
+            cmd, capture_output=True, text=True, env=env,
             stdin=subprocess.DEVNULL, timeout=AGENT_TIMEOUT_S,
         )
         returncode, stdout, stderr = proc.returncode, proc.stdout, proc.stderr
@@ -420,6 +435,12 @@ def main(spec_path, fault=None):
     manifest = {
         "run_id": run_id,
         "fault": fault,
+        "proxy": {
+            "enabled": USE_PROXY,
+            "base_url": PROXY_BASE_URL if USE_PROXY else None,
+            "max_tokens": budget_proxy.max_tokens_limit() if USE_PROXY else None,
+            "max_output_tokens": PROXY_MAX_OUTPUT_TOKENS if USE_PROXY else None,
+        },
         "commit_before": commit_before,
         "spec_sha256": sha256(spec_path),
         "steps": [],
