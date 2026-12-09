@@ -66,9 +66,9 @@
 
 ## 第三段（2026-12-09）：Budget Proxy
 威脅模型：
-- 要防：單次呼叫（input token + max token）超過定義上限
+- 要防：單次呼叫（input token + max_tokens）超過 50K 上限
 - 防不了：中文和程式碼的 token 估算誤差，以及繞過 proxy 的請求
-- 所以第一版先確保單一 sub agent 不超過上限，不考慮併發，因為目前的 orchestrator 一次只呼叫一個 sub agent
+- 所以第一版只擋單次呼叫，單一 sub agent 的累積用量下一版再擋；不考慮併發，因為目前的 orchestrator 一次只呼叫一個 sub agent
 
 ## 3 分鐘講法
 （用你自己的話寫，F2 跑完再寫。建議順序：）
