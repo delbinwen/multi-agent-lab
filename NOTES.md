@@ -72,6 +72,28 @@
 - 防不了：中文和程式碼的 token 估算誤差，以及繞過 proxy 的請求
 - 所以第一版只擋單次呼叫，單一 sub agent 的累積用量下一版再擋；不考慮併發，因為目前的 orchestrator 一次只呼叫一個 sub agent
 
+實測（2026-12-09，claude CLI + sonnet）：
+- CLI 每個請求預設帶 max_tokens 128000，光這項就超過 50K，第一次用 orchestrator 的 flags 跑 `claude -p` 全部被擋（$0）
+  → USE_PROXY=1 時 call_agent 設 CLAUDE_CODE_MAX_OUTPUT_TOKENS=16000，留給 input 的空間是 50K − 16K
+- run 20261209-113545（USE_PROXY=1）：passed，42/42 第 1 輪，共約 $0.10；proxy 記 8 筆全部 forwarded/200，
+  /v1/messages 6 筆 max_tokens 皆 16000，單次估算最大 8,331 + 16,000。這次沒有請求被擋，擋的路徑只用手動 30 萬字元請求驗過
+- 估算 vs 實際：一次 `claude -p` 估 3,565，API 回報 input 3,689（低估約 3%，只有一個樣本，內容以英文為主）
+
+環境對 input 的影響（PROXY_MAX_TOKENS=1 讓每個請求都被擋、$0 量 est_input；每次 `claude -p` 送兩種請求，取大的當主請求）：
+
+| 設定 | 兩個請求的 est_input | 每個重送次數 |
+|---|---|---|
+| 個人完整環境 | 37,249、256,994 | 4 |
+| 只加 `--strict-mcp-config` | 23,776、40,141 | 4 |
+| orchestrator 全套 flags | 3,549、3,477 | 3 |
+
+- MCP 工具定義約佔 217K（256,994 − 40,141），完整環境的 84%
+- 只關 MCP 還不夠：40,141 + 16,000 ≈ 56K 仍超過上限；要 orchestrator 全套 flags 才降到約 3.5K
+- 被擋後 CLI 會把同一個請求原樣重送（值完全相同）；都在 proxy 擋下，不花錢
+- 還不知道：第二種請求是什麼（model、max_tokens 都一樣，log 不記 body 看不出來）；為什麼全套 flags 重送 3 次、其他 4 次。
+  要查的話可以讓 proxy 多記 system／messages／tools 各自的 bytes 和 tools 數量（只記數字、不記內容）
+- 還沒驗：SSE 回應是不是真的一段一段轉回（目前只確認回應完整）
+
 ## 3 分鐘講法
 （用你自己的話寫，F2 跑完再寫。建議順序：）
 1. 這個 lab 要證明什麼：拿掉人工 code review，品質靠什麼擋
