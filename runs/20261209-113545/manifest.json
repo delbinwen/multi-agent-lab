@@ -1,0 +1,112 @@
+{
+  "run_id": "20261209-113545",
+  "fault": null,
+  "proxy": {
+    "enabled": true,
+    "base_url": "http://127.0.0.1:8787",
+    "max_tokens": 50000,
+    "max_output_tokens": 16000
+  },
+  "commit_before": "c34b40b3de23ffb52e84eb9e0cd1de458e0d6a1a",
+  "spec_sha256": "240b37a3ddabfc40fdde9e24f5ee082662b5544ad8b391d5eafec88e039c94c2",
+  "steps": [
+    {
+      "role": "tester",
+      "model": "claude-sonnet-5-5",
+      "duration_s": 27.2,
+      "cost_usd": 0.0611415,
+      "input_tokens": 18571,
+      "input_tokens_model_usage": 18571,
+      "changed_files": [
+        "tests/test_wilson.py"
+      ],
+      "ok": true,
+      "reason": null
+    },
+    {
+      "role": "implementer",
+      "model": "claude-sonnet-5-5",
+      "duration_s": 17.3,
+      "cost_usd": 0.0423185,
+      "input_tokens": 22298,
+      "input_tokens_model_usage": 22298,
+      "changed_files": [
+        "src/wilson.py"
+      ],
+      "attempt": 1,
+      "tests_sha256_after": "2d3c4fa0ea1a15fc4d62e238ecdd7754738a2aed09dfb19c639f9d84d9cb6d0c",
+      "pytest": {
+        "returncode": 0,
+        "tests": 42,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "passed": 42
+      },
+      "ok": true,
+      "reason": null
+    }
+  ],
+  "tests_sha256": "2d3c4fa0ea1a15fc4d62e238ecdd7754738a2aed09dfb19c639f9d84d9cb6d0c",
+  "req_coverage": {
+    "REQ-001": [
+      "test_req001_returns_tuple_of_two_floats",
+      "test_req001_returns_floats_for_all_inputs",
+      "test_req001_signature_and_default_z"
+    ],
+    "REQ-002": [
+      "test_req002_only_stdlib_imports"
+    ],
+    "REQ-003": [
+      "test_req003_example_9_10",
+      "test_req003_example_4_5",
+      "test_req003_example_0_300",
+      "test_req003_example_10_10",
+      "test_req003_no_rounding",
+      "test_req003_custom_z"
+    ],
+    "REQ-004": [
+      "test_req004_k_zero_low_is_zero"
+    ],
+    "REQ-005": [
+      "test_req005_k_equals_n_high_is_one"
+    ],
+    "REQ-006": [
+      "test_req006_bounds_ordering"
+    ],
+    "REQ-007": [
+      "test_req007_contains_point_estimate"
+    ],
+    "REQ-008": [
+      "test_req008_symmetry"
+    ],
+    "REQ-009": [
+      "test_req009_bad_type_k",
+      "test_req009_bad_type_n",
+      "test_req009_float_k",
+      "test_req009_float_n"
+    ],
+    "REQ-010": [
+      "test_req010_bool_k",
+      "test_req010_bool_n"
+    ],
+    "REQ-011": [
+      "test_req011_n_not_positive",
+      "test_req011_example_5_0"
+    ],
+    "REQ-012": [
+      "test_req012_k_negative"
+    ],
+    "REQ-013": [
+      "test_req013_k_greater_than_n",
+      "test_req013_example_6_5"
+    ],
+    "REQ-014": [
+      "test_req014_z_not_positive"
+    ]
+  },
+  "implementation_commit": "4daf657cca71a8fcbb60872cf67c66dc24da2d09",
+  "result": "passed",
+  "tests_commit": "3f111550bb52283df33d79274a0a7d3da2bc691d",
+  "reason": null
+}
