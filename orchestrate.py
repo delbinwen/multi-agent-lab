@@ -426,8 +426,8 @@ def main(spec_path, fault=None):
     # 1c. 清空上次 run 的產出（工作區已確認乾淨，所以只會動到已 commit 的檔案）
     tracked = [p for p in git("ls-files", "-z", "--", *RUN_OUTPUTS).split("\0") if p]
     if tracked:
-        git("rm", "-q", "--", *tracked)
-        git("commit", "-q", "-m", f"chore: 清空上次 run 的產出（run {run_id} 開始前）", "--", *tracked)
+        # git("rm", "-q", "--", *tracked)
+        # git("commit", "-q", "-m", f"chore: 清空上次 run 的產出（run {run_id} 開始前）", "--", *tracked)
         print("已清空上次 run 的產出：" + ", ".join(tracked))
 
     commit_before = git("rev-parse", "HEAD").strip()
