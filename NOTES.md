@@ -94,6 +94,13 @@
   要查的話可以讓 proxy 多記 system／messages／tools 各自的 bytes 和 tools 數量（只記數字、不記內容）
 - 還沒驗：SSE 回應是不是真的一段一段轉回（目前只確認回應完整）
 
+### 驗收：231K 設定重跑（2026-12-09 12:09）
+- 設定：完整個人環境（不加隔離參數，重現 run 20261126-114539），sonnet，proxy 上限 50K，CLAUDE_CODE_MAX_OUTPUT_TOKENS=16000
+- 結果：8 筆 /v1/messages 全部 blocked、0 筆 forwarded；主請求 est_input 256,954 + 16,000；
+  claude 回 total_cost_usd: 0、modelUsage: {}。另 4 筆 est_input 37,209 的請求還不知道是什麼
+- 預測：這次沒先寫
+- 清檔決定：當時由 Claude Code 決定，我沒有審就放行。12/11 補審：把清檔拿掉後，測試者發現測試已經存在，且可以覆蓋所有的 REQ-IDs，因此沒有產生新檔，但是編排器這的邏輯是要確定測試者有產生測試才會繼續讓實作者跑，因此在這步就失敗停下來了。
+
 ## 3 分鐘講法
 （用你自己的話寫，F2 跑完再寫。建議順序：）
 1. 這個 lab 要證明什麼：拿掉人工 code review，品質靠什麼擋
