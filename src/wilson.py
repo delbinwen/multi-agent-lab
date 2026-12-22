@@ -30,3 +30,5 @@ def wilson_ci(k: int, n: int, z: float = 1.96):
     if k == n:
         high = 1.0
     return (float(low), float(high))
+
+# 驗收 C：只改 src/ 的對照組
