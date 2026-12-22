@@ -1,0 +1,6 @@
+# 白名單制：預設每個檔案都要 @delbinwen 核准（ruleset 開了 require_code_owner_review）。
+# 只有下面沒寫擁有者的路徑不用核准。要開放新路徑，改這個檔，而改這個檔本身也要核准。
+*       @delbinwen
+
+# 唯一開放：src/ 的實作程式。verify 也只從 PR 拿 src/，其他一律用 main 的版本。
+/src/
