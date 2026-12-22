@@ -14,9 +14,9 @@ sys.path.insert(0, str(ROOT))
 
 import orchestrate  # noqa: E402
 
-SPEC_COMMIT = "be649b8"         # feat: 新增 REQ-ID 覆蓋閘門（REQ-001…014）
-TESTS_1126_COMMIT = "5d39448"   # 11-26 凍結的測試（沒有 REQ 編號）
-TESTS_1204_COMMIT = "f8d5876"   # 12-04 凍結的測試（run 20261204-105151）
+SPEC_COMMIT = "1d1d3a6"         # feat: 新增 REQ-ID 覆蓋閘門（REQ-001…014）
+TESTS_1126_COMMIT = "51c3ef8"   # 11-26 凍結的測試（沒有 REQ 編號）
+TESTS_1204_COMMIT = "87d2d99"   # 12-04 凍結的測試（run 20261204-105151）
 ALL_REQS = [f"REQ-{i:03d}" for i in range(1, 15)]
 
 
