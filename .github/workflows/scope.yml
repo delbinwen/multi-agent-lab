@@ -1,0 +1,31 @@
+name: scope
+# 白名單閘門：PR 只能改 src/。用 pull_request_target，所以一律跑 main 上這份檔案，
+# PR 改不到它；也不 checkout、不執行 PR 的任何程式碼，只用 API 讀改了哪些檔名。
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  scope:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: 只允許 src/ 底下的改動（含改名前的舊路徑）
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          gh api --paginate "repos/$REPO/pulls/$PR/files" \
+            --jq '.[] | .filename, (.previous_filename // empty)' | sort -u > files.txt
+          sed 's/^/  - /' files.txt
+          bad=$(grep -cv '^src/' files.txt || true)
+          if [ "$bad" != "0" ]; then
+            echo "白名單外的檔案有 $bad 個（見上方清單），需要人工用 bypass 合併"
+            exit 1
+          fi
