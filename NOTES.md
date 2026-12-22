@@ -116,3 +116,4 @@ ruleset `main-gate` 只允許 PR 改 `src/`（scope 檢查）。其他路徑要�
 |---|---|---|---|---|---|
 | 2026-12-22 | #8 | scope | NOTES.md 3 個 SHA | 文件不在 src/ 白名單內 | diff 只有 1 行；verify 綠 |
 | 2026-12-22 | #9 | scope | NOTES.md 1 個 SHA＋本表 | 同上 | diff 只有這兩處；verify 綠 |
+| 2026-12-22 | #10 | scope | verify.yml 重試＋本表 | CI 設定不在 src/ 白名單內 | diff 只有重試迴圈；verify 綠 |
