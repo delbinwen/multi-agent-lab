@@ -1,6 +1,6 @@
 import math
 
-
+# acceptance c2 test
 def wilson_ci(k: int, n: int, z: float = 1.96):
     for v in (k, n):
         if isinstance(v, bool) or not isinstance(v, int):
