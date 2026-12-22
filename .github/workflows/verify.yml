@@ -27,7 +27,12 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          git fetch --no-tags origin "pull/$PR/head"
+          # PR 剛開或剛推時，refs/pull/N/head 可能還沒建好或還是舊的，重試到對上 HEAD_SHA
+          for i in 1 2 3 4 5 6; do
+            if git fetch --no-tags origin "pull/$PR/head" && [ "$(git rev-parse FETCH_HEAD)" = "$HEAD_SHA" ]; then break; fi
+            echo "refs/pull/$PR/head 還沒就緒，$((i * 5)) 秒後重試"
+            sleep $((i * 5))
+          done
           test "$(git rev-parse FETCH_HEAD)" = "$HEAD_SHA"
           rm -rf src
           git restore --source=FETCH_HEAD -- src
