@@ -114,5 +114,5 @@ ruleset `main-gate` 只允許 PR 改 `src/`（scope 檢查）。其他路徑要�
 
 | 日期 | PR | 擋下的檢查 | 改了什麼 | 為什麼不能走一般流程 | 合併前人工確認了什麼 |
 |---|---|---|---|---|---|
-| 2026-12-22 | #8 | scope | NOTES.md | 文件不在 src/ 白名單內 | diff 只有 4 個 SHA 和這張表；verify 綠 |
+| 2026-12-22 | #8 | scope | NOTES.md 3 個 SHA | 文件不在 src/ 白名單內 | diff 只有 1 行；verify 綠 |
 | 2026-12-22 | #9 | scope | NOTES.md 1 個 SHA＋本表 | 同上 | diff 只有這兩處；verify 綠 |
