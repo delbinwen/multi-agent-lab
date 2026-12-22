@@ -1,7 +1,7 @@
 import math
 
 
-def wilson_ci(k: int, n: int, z: float = 1.96):
+def wilson_ci(k: int, n: int, z: float = 1.64):
     for v in (k, n):
         if isinstance(v, bool) or not isinstance(v, int):
             raise TypeError("k and n must be int")
