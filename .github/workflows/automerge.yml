@@ -1,0 +1,42 @@
+# Auto-merge is granted by code rules, not by the agent's confidence.
+# Low risk = author is claude[bot] AND only src/ changed AND at most MAX_LINES changed lines.
+# - Low risk: enable auto-merge. GitHub still merges only after verify and scope pass.
+# - Anything else: disable auto-merge. Only Wesley can merge it (scope fails -> bypass).
+# Runs from main via pull_request_target and never checks out or runs PR code.
+name: automerge
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: write
+  pull-requests: write
+concurrency:
+  group: automerge-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  decide:
+    if: github.event.pull_request.user.login == 'claude[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Decide risk level
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+          MAX_LINES: "40"
+        run: |
+          gh api --paginate "repos/$REPO/pulls/$PR/files" \
+            --jq '.[] | .filename, (.previous_filename // empty)' | sort -u > files.txt
+          sed 's/^/  - /' files.txt
+          outside=$(grep -cv '^src/' files.txt || true)
+          lines=$(gh api "repos/$REPO/pulls/$PR" --jq '.additions + .deletions')
+          echo "files outside src/: $outside, changed lines: $lines (limit $MAX_LINES)"
+          if [ "$outside" = "0" ] && [ "$lines" -le "$MAX_LINES" ]; then
+            gh pr merge "$PR" -R "$REPO" --auto --squash
+            echo "low risk: auto-merge enabled, waiting for verify and scope" >> "$GITHUB_STEP_SUMMARY"
+          else
+            gh pr merge "$PR" -R "$REPO" --disable-auto 2>/dev/null || true
+            echo "not low risk ($outside outside src/, $lines lines): needs Wesley" >> "$GITHUB_STEP_SUMMARY"
+          fi
