@@ -4,15 +4,15 @@ import math
 def wilson_ci(k: int, n: int, z: float = 1.96):
     for v in (k, n):
         if isinstance(v, bool) or not isinstance(v, int):
-            raise TypeError("k and n must be int")
+            raise TypeError(f"k and n must be int, got {v!r}")
     if n <= 0:
-        raise ValueError("n must be positive")
+        raise ValueError(f"n must be positive, got {n!r}")
     if k < 0:
-        raise ValueError("k must be non-negative")
+        raise ValueError(f"k must be non-negative, got {k!r}")
     if k > n:
-        raise ValueError("k must not exceed n")
+        raise ValueError(f"k must not exceed n, got k={k!r}, n={n!r}")
     if z <= 0:
-        raise ValueError("z must be positive")
+        raise ValueError(f"z must be positive, got {z!r}")
 
     p = k / n
     z2 = z * z
