@@ -63,8 +63,8 @@ jobs:
               exit 1
             fi
             if [ "$low_risk" = "true" ]; then
-+             echo "shadow mode: would be low risk ($lines lines, all in src/), auto-merge is off (AUTOMERGE_ENABLED='$AUTOMERGE_ENABLED'): needs Wesley" >> "$GITHUB_STEP_SUMMARY"
-+           else
-+             echo "not low risk ($outside outside src/, $lines lines): needs Wesley" >> "$GITHUB_STEP_SUMMARY"
-+           fi
+              echo "shadow mode: would be low risk ($lines lines, all in src/), auto-merge is off (AUTOMERGE_ENABLED='$AUTOMERGE_ENABLED'): needs Wesley" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "not low risk ($outside outside src/, $lines lines): needs Wesley" >> "$GITHUB_STEP_SUMMARY"
+            fi
           fi
