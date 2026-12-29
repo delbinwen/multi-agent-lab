@@ -2,9 +2,21 @@ import math
 
 
 def wilson_ci(k: int, n: int, z: float = 1.96):
-    """Return the Wilson score interval for k successes in n trials as (low, high) floats.
+    """Return the Wilson score interval for k successes in n trials.
 
-    Raises TypeError if k or n is not an int (bools rejected), ValueError if n <= 0, k < 0, k > n or z <= 0.
+    Args:
+        k: Number of successes (int, 0 <= k <= n). n: Number of trials (int, > 0).
+        z: Normal quantile (> 0); the default 1.96 gives about 95% confidence.
+    Returns:
+        A (low, high) tuple of floats.
+    Raises:
+        TypeError: k or n is not an int (bools are rejected).
+        ValueError: n <= 0, k < 0, k > n or z <= 0.
+    Examples:
+        >>> tuple(round(x, 3) for x in wilson_ci(9, 10))
+        (0.596, 0.982)
+        >>> wilson_ci(0, 5)[0]
+        0.0
     """
     for v in (k, n):
         if isinstance(v, bool) or not isinstance(v, int):
@@ -34,3 +46,23 @@ def wilson_ci(k: int, n: int, z: float = 1.96):
     if k == n:
         high = 1.0
     return (float(low), float(high))
+
+
+def wilson_ci_many(pairs, z: float = 1.96):
+    """Return the Wilson score interval for each (k, n) pair.
+
+    Args:
+        pairs: List of (k, n) tuples, each validated like in wilson_ci.
+        z: Normal quantile (> 0) applied to every pair.
+    Returns:
+        A list of (low, high) float tuples in input order.
+    Raises:
+        TypeError: a k or n is not an int (bools are rejected).
+        ValueError: a pair has n <= 0, k < 0 or k > n, or z <= 0 with non-empty pairs.
+    Examples:
+        >>> wilson_ci_many([])
+        []
+        >>> wilson_ci_many([(0, 5), (5, 5)]) == [wilson_ci(0, 5), wilson_ci(5, 5)]
+        True
+    """
+    return [wilson_ci(k, n, z) for k, n in pairs]
