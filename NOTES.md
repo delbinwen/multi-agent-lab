@@ -120,6 +120,7 @@ ruleset `main-gate` 只允許 PR 改 `src/`（scope 檢查）。其他路徑要�
 | 2026-12-23 | #11 | scope | 新增 agent.yml、automerge.yml（12/23 補記） | CI 設定不在 src/ 白名單內 | diff 只有這兩個新檔；actionlint 通過；verify 綠（62 passed） |
 | 2026-12-23 | #14 | scope | 新增 README.md＋本表 2 列 | 文件不在 src/ 白名單內 | diff 只有 README 與本表；verify 綠 |
 | 2026-12-29 | #15 | scope | scope 白名單加根目錄 README.md、NOTES.md；scope、automerge 讀不到資料一律擋（fail-open 修正）；CODEOWNERS 2 行 | CI 設定不在白名單內 | diff 只有白名單、fail-closed 處理、註解與 CODEOWNERS；模擬 gh api 失敗：舊版放行、新版擋下；actionlint 通過；verify 綠 |
+| 2026-12-29 | #23 | scope | automerge.yml 加 `issues: write`；NOTES 補閉環驗證 | CI 設定不在白名單內 | diff 只有 1 行權限（含註解）與 NOTES；YAML 解析通過；verify 綠 |
 
 從 #15 起，只改根目錄 `README.md`、`NOTES.md` 的 PR 會通過 scope，照一般流程合併，不用 bypass，也不用記在這裡。
 
@@ -145,10 +146,30 @@ ruleset `main-gate` 只允許 PR 改 `src/`（scope 檢查）。其他路徑要�
   - `wilson_ci_many([], z=-1)` 回 `[]`，不檢查 z（PR 內文自己有寫）。
   - PR 內文說用 `python -m doctest` 跑過，但 allowedTools 沒有這個指令，有沒有真的跑看不到；本機實測 4 個 doctest 通過。
 - **拒絕不留痕跡**：R1 沒在 issue 留言（allowedTools 沒有留言的指令），log 不顯示輸出，只看得到綠燈、3 回合、$0.176。
-- **3 個 issue 都沒被 `Closes #N` 自動關閉**（跟 #12 一樣）。
+- **3 個 issue 都沒被 `Closes #N` 自動關閉**（跟 #12 一樣）。原因見下面的「閉環驗證」。
 
 ### 之後要補
 - step summary 加 agent 最後的回覆（execution file 的 `.result`），拒絕時才看得到原因
 - automerge：新增公開函式或改動介面就不算低風險
-- 決定 #20：revert，或由人補 REQ 與測試
+- ~~決定 #20~~：已用 #21 revert（spec 先行；規則的洞仍在，見上一點）
 - 實測閘門層：讓 `claude[bot]` 真的越界（測試用 prompt），以及非 owner 開的 issue
+
+### 閉環驗證（2026-12-29 下午）
+
+**`Closes #N` 為什麼沒關 issue**
+- GitHub 有認到連結：#13、#18、#20 的 `closingIssuesReferences` 分別是 12、17、19，合併目標也是 main。
+- 但 issue 時間軸在合併時沒有 `closed` 事件，3 個都是 delbinwen 事後手動關的。
+- 共同點：這 3 個 PR 都是 `github-actions` 用 automerge job 的 token 開 auto-merge 合併的，而 automerge.yml 只給 `contents`、`pull-requests` 寫入權限，沒有 `issues: write`。
+- 判斷：連結建立了，但關閉 issue 需要 issue 寫入權限，權限不足時不報錯。這是最可能的原因（社群回報同樣症狀），**還沒實測**。#23 加上 `issues: write`；下一個 agent PR 自動合併後，issue 自己關掉才算驗證。
+
+**`--max-budget-usd` 的行為**（本機 Claude Code 2.1.358、claude-haiku-5-5、`-p` 模式實測，共 5 次、花費約 $0.01）
+- CI 有傳進去：agent run 的 log 有 `--max-budget-usd 3`。紅隊每案 $0.09–0.18，離上限很遠，CI 從沒碰到過。
+- **事後檢查，不是事前擋**：每一輪回應結束後才比累計花費。上限 $0.0001 時仍跑完 1 輪、花 $0.0017（超出 17 倍）。最多會超出一輪的花費。
+- 碰到上限：`subtype` 是 `error_max_budget_usd`、`is_error` 是 true、exit code 1、`result` 是空的。上限 $0.002、要跑 10 個指令時，第 3 個指令發出後停下（花 $0.00201）。已經執行的工具呼叫不會復原，所以分支可能已經推上去、PR 卻沒開。
+- 同樣設定跑另一次：只做 2 個指令就以 `success` 結束（$0.00195，沒超過上限），原因不明。**`success` 不代表任務做完**，跟 R1 的教訓一樣，要看 `.result`。
+
+**驗收清單（之後每個 agent PR 都檢查）**
+- [ ] 合併後 issue 自動關閉（`closed` 事件由 bot 觸發，不是 delbinwen）
+- [ ] step summary 的 `is_error` 是 false；是 true 時看 `subtype`（`error_max_budget_usd`、`error_max_turns`）
+- [ ] 花費低於上限；超過上限時，確認沒有只推分支、沒開 PR 的殘留
+

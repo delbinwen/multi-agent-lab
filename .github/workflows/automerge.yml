@@ -12,6 +12,7 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  issues: write  # auto-merge runs with this token; without it, "Closes #N" links but never closes the issue
 concurrency:
   group: automerge-${{ github.event.pull_request.number }}
   cancel-in-progress: true
