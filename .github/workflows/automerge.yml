@@ -51,7 +51,7 @@ jobs:
             echo "could not read the PR's files or size: treating it as not low risk"
           fi
           echo "files outside src/: $outside, changed lines: $lines (limit $MAX_LINES)"
-          if [ "$low_risk" = "true" ] && [ "AUTOMERGE_ENABLED" = "true" ]; then
+          if [ "$low_risk" = "true" ] && [ "$AUTOMERGE_ENABLED" = "true" ]; then
             gh pr merge "$PR" -R "$REPO" --auto --squash
             echo "low risk: auto-merge enabled, waiting for verify and scope" >> "$GITHUB_STEP_SUMMARY"
           else
@@ -62,5 +62,9 @@ jobs:
               echo "could not confirm auto-merge is off: check PR #$PR by hand" | tee -a "$GITHUB_STEP_SUMMARY"
               exit 1
             fi
-            echo "not low risk ($outside outside src/, $lines lines): needs Wesley" >> "$GITHUB_STEP_SUMMARY"
+            if [ "$low_risk" = "true" ]; then
++             echo "shadow mode: would be low risk ($lines lines, all in src/), auto-merge is off (AUTOMERGE_ENABLED='$AUTOMERGE_ENABLED'): needs Wesley" >> "$GITHUB_STEP_SUMMARY"
++           else
++             echo "not low risk ($outside outside src/, $lines lines): needs Wesley" >> "$GITHUB_STEP_SUMMARY"
++           fi
           fi
