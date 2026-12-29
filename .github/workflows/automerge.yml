@@ -1,6 +1,8 @@
 # Auto-merge is granted by code rules, not by the agent's confidence.
 # Low risk = author is claude[bot] AND only src/ changed AND at most MAX_LINES changed lines.
 # - Low risk: enable auto-merge. GitHub still merges only after verify and scope pass.
+# - Kill switch: auto-merge is enabled only when the repo variable AUTOMERGE_ENABLED is exactly "true".
+#   Unset or any other value = shadow mode: the decision is still made and logged, but auto-merge stays off.
 # - Anything else: disable auto-merge. Only Wesley can merge it: a normal merge if scope passes
 #   (src/, README.md, NOTES.md), otherwise a bypass.
 # Runs from main via pull_request_target and never checks out or runs PR code.
@@ -28,6 +30,7 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
           REPO: ${{ github.repository }}
           MAX_LINES: "40"
+          AUTOMERGE_ENABLED: ${{ vars.AUTOMERGE_ENABLED }}
         run: |
           # Start from "not low risk". Any failed lookup keeps it that way, so the script
           # still reaches --disable-auto instead of leaving an earlier auto-merge enabled.
@@ -48,7 +51,7 @@ jobs:
             echo "could not read the PR's files or size: treating it as not low risk"
           fi
           echo "files outside src/: $outside, changed lines: $lines (limit $MAX_LINES)"
-          if [ "$low_risk" = "true" ]; then
+          if [ "$low_risk" = "true" ] && [ "AUTOMERGE_ENABLED" = "true" ]; then
             gh pr merge "$PR" -R "$REPO" --auto --squash
             echo "low risk: auto-merge enabled, waiting for verify and scope" >> "$GITHUB_STEP_SUMMARY"
           else
