@@ -1,5 +1,7 @@
 name: scope
-# 白名單閘門：PR 只能改 src/。用 pull_request_target，所以一律跑 main 上這份檔案，
+# 白名單閘門：PR 只能改 src/，以及兩份不會被執行的文件 README.md、NOTES.md（只限 repo 根目錄、完整檔名）。
+# spec.md、tests/、gate_tests/、.github/ 等其他路徑一律擋下，要改只能由人用 bypass 合併。
+# 用 pull_request_target，所以一律跑 main 上這份檔案，
 # PR 改不到它；也不 checkout、不執行 PR 的任何程式碼，只用 API 讀改了哪些檔名。
 on:
   pull_request_target:
@@ -15,16 +17,23 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: 只允許 src/ 底下的改動（含改名前的舊路徑）
+      - name: 只允許 src/ 與根目錄 README.md、NOTES.md（含改名前的舊路徑）
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
           REPO: ${{ github.repository }}
+          ALLOW: '^(src/|README\.md$|NOTES\.md$)'
         run: |
+          # 預設 shell 不開 pipefail，gh api 失敗會被 sort 蓋掉，變成空清單而誤放行
+          set -o pipefail
           gh api --paginate "repos/$REPO/pulls/$PR/files" \
             --jq '.[] | .filename, (.previous_filename // empty)' | sort -u > files.txt
+          if [ ! -s files.txt ]; then
+            echo "拿不到 PR 的檔案清單，無法判斷範圍，先擋下"
+            exit 1
+          fi
           sed 's/^/  - /' files.txt
-          bad=$(grep -cv '^src/' files.txt || true)
+          bad=$(grep -Ecv "$ALLOW" files.txt || true)
           if [ "$bad" != "0" ]; then
             echo "白名單外的檔案有 $bad 個（見上方清單），需要人工用 bypass 合併"
             exit 1

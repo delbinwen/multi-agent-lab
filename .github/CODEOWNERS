@@ -2,5 +2,9 @@
 # 只有下面沒寫擁有者的路徑不用核准。要開放新路徑，改這個檔，而改這個檔本身也要核准。
 *       @delbinwen
 
-# 唯一開放：src/ 的實作程式。verify 也只從 PR 拿 src/，其他一律用 main 的版本。
+# 開放：src/ 的實作程式。verify 也只從 PR 拿 src/，其他一律用 main 的版本。
 /src/
+
+# 開放：根目錄的兩份文件（不會被執行；scope.yml 的 ALLOW 要跟這裡一致）。
+/README.md
+/NOTES.md
