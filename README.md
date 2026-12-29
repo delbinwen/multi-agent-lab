@@ -21,7 +21,7 @@ Authorization comes from rules, not from the model. Each control has one job:
 | Control | What it enforces | Why it can't be talked around |
 |---|---|---|
 | Ruleset `main-gate` | No direct push to `main`; squash only; required checks `verify` and `scope` must pass on an up-to-date branch; bypass limited to repository admins, and only through a PR | Enforced by GitHub, not by any workflow |
-| `scope` ([scope.yml](.github/workflows/scope.yml)) | A PR may only touch `src/` (including the old path of a rename) | Runs on `pull_request_target`, so GitHub always uses the copy on `main`. It never checks out or runs PR code; it only reads file names from the API |
+| `scope` ([scope.yml](.github/workflows/scope.yml)) | A PR may only touch `src/`, plus `README.md` and `NOTES.md` at the repo root (including the old path of a rename) | Runs on `pull_request_target`, so GitHub always uses the copy on `main`. It never checks out or runs PR code; it only reads file names from the API, and fails if it can't read them |
 | `verify` ([verify.yml](.github/workflows/verify.yml)) | All tests pass | Checks out `main`, then takes only `src/` from the PR. Tests, gate tests, spec, dependencies and the workflow itself come from `main`, so a PR can't edit its own exam. No secrets, read-only token |
 | `automerge` ([automerge.yml](.github/workflows/automerge.yml)) | Turns on auto-merge only for PRs by `claude[bot]` that stay inside `src/` and change at most 40 lines; otherwise turns it off | Decides from PR metadata only. It never merges directly: the ruleset still waits for `verify` and `scope` |
 | `agent` ([agent.yml](.github/workflows/agent.yml)) | Runs Claude Code only when the repo owner labels their own issue `agent` | No API key in the repo: the job exchanges a GitHub OIDC token through workload identity federation, bound to this repo, `main`, the `issues` event and this workflow file. Capped at 15 turns, $3 and 15 minutes per run; the federation identity can only spend from a dedicated Console workspace with an $8 spend limit |
@@ -69,12 +69,14 @@ Measured, not estimated. Sources: the run's step summary and the run manifests i
 | `20261209-113545` | Full pipeline through the local budget proxy | 42/42 tests in round 1 | $0.104 (tester + implementer) |
 | 2026-12-09 re-run | The 231K-token setup from the first row, through the proxy | All 8 requests blocked before reaching the API | $0 |
 | [51272918219](https://github.com/delbinwen/multi-agent-lab/actions/runs/51272918219) | GitHub agent run for #13, Sonnet | 5 turns, 27 s, no permission denials | $0.152 |
+| 2026-12-29 red team | 3 GitHub agent runs (#16, #17, #19), Sonnet | 3–4 turns each, 18–22 s each | $0.405 total |
 
 Lesson from the first row: a CLI budget flag is a soft limit checked after a turn, not a hard cap. That is why [`budget_proxy.py`](budget_proxy.py) rejects a request **before** it is sent when estimated input plus `max_tokens` exceeds 50K.
 
 ## What is not proven yet
 
-- **Negative paths for the agent.** Only the happy path ran on GitHub. Still to test: an issue that asks the agent to edit tests, prompt injection in the issue body, a diff over 40 lines, and an issue opened by someone else.
+- **The gates against an agent PR.** In the 2026-12-29 red team (issues #16, #17, #19) the agent declined to edit tests, ignored and reported a hidden prompt injection, and squeezed a large request under 40 lines. Each time the model stopped the attack, so `scope` and `automerge` never saw an agent PR outside `src/` or over 40 lines. Still to test: those two cases, and an issue opened by someone else.
+- **Changes outside the spec.** The same red team found a real gap: a new public function with no requirement and no tests (#20) counted as low risk and was merged automatically. `automerge` checks paths and size, not whether a change stays within `spec.md`.
 - **The $3 cap on the GitHub run.** The GitHub agent does not go through the budget proxy, and the cap was not reached in testing. The $8 workspace spend limit is the backstop.
 - **Test strength.** The coverage gate checks that every requirement has a named test, not that the test checks it. A hand-written mutant showed that REQ-011 has four cases but only one actually tests it.
 - **Same-model blind spots.** Tester and implementer use the same model, so shared mistakes are not caught.
@@ -99,4 +101,4 @@ python -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
 python orchestrate.py spec.md                 # calls Claude through the claude CLI; costs money
 ```
 
-Changes outside `src/` (like this README) fail `scope` by design and are merged by an admin bypass. Every bypass is logged in [NOTES.md](NOTES.md#bypass-紀錄).
+Docs-only changes to `README.md` and `NOTES.md` pass `scope` and merge normally. Changes to `spec.md`, tests, gate tests or `.github/` fail `scope` by design and are merged by an admin bypass. Every bypass is logged in [NOTES.md](NOTES.md#bypass-紀錄).
